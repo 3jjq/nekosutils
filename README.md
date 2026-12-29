@@ -89,14 +89,14 @@ Open them from **Options > Nekos Utils...** or with [Mod Menu](https://modrinth.
 
 ## Install
 
-1. Install [Fabric Loader](https://fabricmc.net/use/installer/) 0.20.1 or newer for your Minecraft version.
+1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for your Minecraft version: 0.17.3 or newer for 1.21.11, 0.18.4 or newer for 26.2.
 2. Download [Fabric API](https://modrinth.com/mod/fabric-api) for the same version.
 3. Download the matching jar from the [latest release](../../releases/latest):
 
    | Minecraft | File | Java |
    | --- | --- | --- |
-   | 1.21.11 | `nekosutils-1.0.0+1.21.11.jar` | 21+ |
-   | 26.2 | `nekosutils-1.0.0+26.2.jar` | 25+ |
+   | 1.21.11 | `nekosutils-1.0.1+1.21.11.jar` | 21+ |
+   | 26.2 | `nekosutils-1.0.1+26.2.jar` | 25+ |
 
 4. Put both jars into your `mods` folder and start the game.
 
