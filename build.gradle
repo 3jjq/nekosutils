@@ -1,0 +1,104 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+}
+
+// Shared code is written with 26.x names. 1.21.11 has the same code under older names,
+// so its copy is generated with these replacements (applied in order).
+ext.legacyNames = [
+	['net.minecraft.client.gui.Hud;', 'net.minecraft.client.gui.Gui;'],
+	['@Mixin(Hud.class)', '@Mixin(Gui.class)'],
+	['.gui.hud.', '.gui.'],
+	['.gui.setScreen(', '.setScreen('],
+	['.gui.screen()', '.screen'],
+	['g.text(', 'g.drawString('],
+	['g.centeredText(', 'g.drawCenteredString('],
+	['g.item(', 'g.renderItem('],
+	['g.itemDecorations(', 'g.renderItemDecorations('],
+	['g.outline(', 'g.renderOutline('],
+	['extractRenderState(GuiGraphicsExtractor', 'render(GuiGraphicsExtractor'],
+	['.extractRenderState(g,', '.render(g,'],
+	['.extractContent(g,', '.renderContent(g,'],
+	['extractContent(GuiGraphicsExtractor', 'renderContent(GuiGraphicsExtractor'],
+	['extractBackground(GuiGraphicsExtractor', 'renderBackground(GuiGraphicsExtractor'],
+	['.extractBackground(g,', '.renderBackground(g,'],
+	['extractImage(', 'renderImage('],
+	['GuiGraphicsExtractor', 'GuiGraphics'],
+	['"extractCrosshair"', '"renderCrosshair"'],
+	['"extractHearts"', '"renderHearts"'],
+	['"submitFire"', '"renderFire"'],
+	['.addClientSystemMessage(', '.addMessage('],
+	['.options, false)', '.options)'],
+	['.gameRenderer.mainRenderTarget()', '.getMainRenderTarget()'],
+	['.resizeGui()', '.resizeDisplay()'],
+	['ClientTooltipComponentCallback', 'TooltipComponentCallback'],
+	['keymapping.v1.KeyMappingHelper', 'keybinding.v1.KeyBindingHelper'],
+	['KeyMappingHelper.registerKeyMapping', 'KeyBindingHelper.registerKeyBinding'],
+	['VanillaHudElements.MOB_EFFECTS', 'VanillaHudElements.STATUS_EFFECTS'],
+]
+
+void sharedSources(Project project, String set) {
+	def java = rootProject.file("src/$set/java")
+	if (project.name == '1.21.11') {
+		java = project.tasks.register("${set}LegacySources", Sync) {
+			from rootProject.file("src/$set/java")
+			into project.layout.buildDirectory.dir("${set}LegacySources")
+			def names = rootProject.ext.legacyNames
+			inputs.property('names', names)
+			filteringCharset = 'UTF-8'
+			filter { line -> names.inject(line) { text, pair -> text.replace(pair[0], pair[1]) } }
+		}
+	}
+	project.sourceSets[set].java.srcDir java
+	project.sourceSets[set].resources.srcDir rootProject.file("src/$set/resources")
+}
+
+subprojects {
+	repositories {
+		maven {
+			name = 'Terraformers'
+			url = 'https://maven.terraformersmc.com/releases/'
+			content { includeGroup 'com.terraformersmc' }
+		}
+	}
+
+	version = "${mod_version}+${project.name}"
+	group = 'dev.neko'
+
+	plugins.withId('java') {
+		base.archivesName = rootProject.name
+
+		// Shared code. Version-specific code goes in versions/<version>/src.
+		sharedSources(project, 'main')
+
+		tasks.withType(JavaCompile).configureEach {
+			options.release = project.java_version.toInteger()
+			options.encoding = 'UTF-8'
+		}
+
+		processResources {
+			def props = [version: project.version, minecraft: project.name, java: project.java_version, loader: loader_version]
+			inputs.properties props
+			filesMatching('fabric.mod.json') {
+				expand props
+			}
+		}
+	}
+	// The game test plays through the features and saves screenshots: gradlew :26.2:runClientGameTest
+	['net.fabricmc.fabric-loom', 'net.fabricmc.fabric-loom-remap'].each { plugin ->
+		plugins.withId(plugin) {
+			fabricApi.configureTests {
+				createSourceSet = true
+				modId = 'nekosutils-test'
+				enableGameTests = false
+				eula = false
+			}
+			sharedSources(project, 'gametest')
+			loom.runs.named('clientGameTest') {
+				// No sound device at all, and light enough to run next to another game.
+				environmentVariable 'ALSOFT_DRIVERS', 'null'
+				vmArgs '-Xmx2G', '-XX:ActiveProcessorCount=4'
+			}
+		}
+	}
+}

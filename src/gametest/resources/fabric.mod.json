@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "nekosutils-test",
+	"version": "1.0.0",
+	"name": "Nekos Utils Test",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": ["dev.neko.nekosutils.test.NekosUtilsTest"]
+	},
+	"mixins": ["nekosutils-test.mixins.json"]
+}

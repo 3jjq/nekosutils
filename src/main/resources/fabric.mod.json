@@ -1,0 +1,29 @@
+{
+	"schemaVersion": 1,
+	"id": "nekosutils",
+	"version": "${version}",
+	"name": "Nekos Utils",
+	"description": "Vanilla-style combat and survival utilities in one mod.",
+	"authors": ["neko aka 3jjq"],
+	"contact": {
+		"homepage": "https://github.com/3jjq/nekosutils",
+		"sources": "https://github.com/3jjq/nekosutils",
+		"issues": "https://github.com/3jjq/nekosutils/issues"
+	},
+	"icon": "assets/nekosutils/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["dev.neko.nekosutils.NekosUtils"],
+		"modmenu": ["dev.neko.nekosutils.screen.ModMenuEntry"]
+	},
+	"mixins": ["nekosutils.mixins.json"],
+	"depends": {
+		"fabricloader": ">=${loader}",
+		"minecraft": "${minecraft}",
+		"java": ">=${java}",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}

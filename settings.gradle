@@ -1,0 +1,17 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		gradlePluginPortal()
+	}
+}
+
+rootProject.name = 'nekosutils'
+
+// One subproject per Minecraft version; the folder name is the version.
+['1.21.11', '26.2'].each {
+	include it
+	project(":$it").projectDir = file("versions/$it")
+}

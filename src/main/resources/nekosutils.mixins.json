@@ -1,0 +1,29 @@
+{
+	"required": true,
+	"package": "dev.neko.nekosutils.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"AvatarRendererMixin",
+		"ChatComponentMixin",
+		"ChatMessageMixin",
+		"ClientPacketListenerMixin",
+		"DebugRendererMixin",
+		"EntityHitboxDebugRendererMixin",
+		"FovMixin",
+		"GameRendererMixin",
+		"HudMixin",
+		"ItemCooldownsMixin",
+		"ItemInHandLayerMixin",
+		"ItemInHandRendererMixin",
+		"ItemStackMixin",
+		"LightMixin",
+		"MouseHandlerMixin",
+		"OptionsScreenMixin",
+		"OverlayTextureMixin",
+		"ScreenEffectRendererMixin",
+		"ShieldSpecialRendererMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

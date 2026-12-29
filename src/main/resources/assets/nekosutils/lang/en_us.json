@@ -1,0 +1,10 @@
+{
+	"key.category.nekosutils.main": "Nekos Utils",
+	"key.nekosutils.menu": "Open Settings",
+	"key.nekosutils.editor": "Edit HUD Layout",
+	"key.nekosutils.zoom": "Zoom",
+	"key.nekosutils.fullbright": "Toggle Fullbright",
+	"key.nekosutils.hit_range": "Toggle Hit Range",
+	"key.nekosutils.no_scroll": "Toggle Scroll Wheel Lock",
+	"key.nekosutils.reset_pops": "Reset Totem Pops"
+}
