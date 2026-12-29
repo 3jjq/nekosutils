@@ -43,7 +43,7 @@ public final class Cooldowns {
 			if (length != null && !seen.contains(group)) {
 				seen.add(group);
 				float seconds = cooldowns.getCooldownPercent(stack, 0) * length / 20;
-				cells.add(new Cell(stack, String.format(Locale.ROOT, seconds < 10 ? "%.1f" : "%.0f", seconds), false));
+				cells.add(new Cell(stack, String.format(Locale.ROOT, seconds < 10 ? "%.1f" : "%.0f", seconds)));
 			}
 		}
 		return cells;

@@ -24,7 +24,7 @@ made by **neko aka 3jjq**
 ## Features
 
 ### HUD
-- **Armor HUD** in hotbar slots, with a low durability warning and optional numbers
+- **Armor HUD** in hotbar slots, with a low durability warning and optional numbers in the color of the durability bar
 - **Totem count**, and a **potion count** for each type
 - **Item counter** for any items you choose
 - **Cooldown timers** for pearls, wind charges, shields and more
@@ -75,17 +75,20 @@ Open them from **Options > Nekos Utils...** or with [Mod Menu](https://modrinth.
 
 ![Settings](docs/settings.jpg)
 
-**Edit HUD Layout** lets you put everything where you want it:
+**Edit HUD Layout** lets you add, remove and move everything on your HUD:
 
 | Input | Action |
 | --- | --- |
 | Drag | Move a part, with snapping to edges and other parts |
 | Shift while dragging | Move without snapping |
 | Scroll | Change the size |
-| Right click | Show or hide |
+| **x** on a part, or right click | Remove it |
+| **Add...** | Put removed parts back where they were |
 | Arrow keys | Move by one pixel |
 
-![HUD editor](docs/editor.jpg)
+![Removing a part with the x](docs/editor.jpg)
+
+![Adding parts back](docs/editor-add.jpg)
 
 ## Install
 
@@ -95,8 +98,8 @@ Open them from **Options > Nekos Utils...** or with [Mod Menu](https://modrinth.
 
    | Minecraft | File | Java |
    | --- | --- | --- |
-   | 1.21.11 | `nekosutils-1.0.1+1.21.11.jar` | 21+ |
-   | 26.2 | `nekosutils-1.0.1+26.2.jar` | 25+ |
+   | 1.21.11 | `nekosutils-1.1.0+1.21.11.jar` | 21+ |
+   | 26.2 | `nekosutils-1.1.0+26.2.jar` | 25+ |
 
 4. Put both jars into your `mods` folder and start the game.
 

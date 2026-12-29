@@ -1,7 +1,10 @@
 package dev.neko.nekosutils.hud;
 
+import dev.neko.nekosutils.config.Setting;
+import dev.neko.nekosutils.config.Settings;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
@@ -14,6 +17,8 @@ public abstract class HudWidget {
 
 	public final String id;
 	public final String name;
+	/** The widget shows while any of these is on. */
+	public final List<Setting.Bool> switches;
 	private final float defAnchorX;
 	private final float defAnchorY;
 	private final int defX;
@@ -26,9 +31,10 @@ public abstract class HudWidget {
 	/** In percent. */
 	public int scale;
 
-	protected HudWidget(String id, String name, float anchorX, float anchorY, int offsetX, int offsetY) {
+	protected HudWidget(String id, String name, float anchorX, float anchorY, int offsetX, int offsetY, List<Setting.Bool> switches) {
 		this.id = id;
 		this.name = name;
+		this.switches = switches;
 		this.defAnchorX = anchorX;
 		this.defAnchorY = anchorY;
 		this.defX = offsetX;
@@ -36,10 +42,15 @@ public abstract class HudWidget {
 		reset();
 	}
 
-	public abstract boolean enabled();
+	public final boolean enabled() {
+		return switches.stream().anyMatch(Setting.Bool::on);
+	}
 
-	/** Turns the widget on or off from the layout editor. */
-	public abstract void toggle();
+	/** Takes the widget off the HUD. It keeps its position for when it is added again. */
+	public final void remove() {
+		switches.forEach(s -> s.set(false));
+		Settings.save();
+	}
 
 	/** Prepares the content for this frame. Preview content is used in the editor when there is nothing to show. */
 	protected abstract void update(boolean preview);

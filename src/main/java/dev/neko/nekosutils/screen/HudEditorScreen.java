@@ -1,8 +1,10 @@
 package dev.neko.nekosutils.screen;
 
+import dev.neko.nekosutils.config.Setting;
 import dev.neko.nekosutils.config.Settings;
 import dev.neko.nekosutils.hud.HudWidget;
 import dev.neko.nekosutils.hud.HudWidgets;
+import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
@@ -16,9 +18,15 @@ import org.lwjgl.glfw.GLFW;
 public class HudEditorScreen extends Screen {
 	private static final int SNAP = 4;
 	private static final int SCALE_STEP = 10;
+	/** The size of the x that removes a part. */
+	private static final int CROSS = 9;
+	private static final int ADD_COLUMNS = 2;
 
 	private final Screen parent;
 	private HudWidget selected;
+	private HudWidget hovered;
+	/** The list of parts to add is open. */
+	private boolean adding;
 	private boolean dragging;
 	private double grabX;
 	private double grabY;
@@ -33,10 +41,48 @@ public class HudEditorScreen extends Screen {
 
 	@Override
 	protected void init() {
-		addRenderableWidget(Button.builder(Component.literal("Reset Layout"), button -> HudWidgets.ALL.forEach(HudWidget::reset))
-				.bounds(width / 2 - 104, height / 2 - 24, 100, 20).build());
-		addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
-				.bounds(width / 2 + 4, height / 2 - 24, 100, 20).build());
+		List<Setting.Bool> removed = HudWidgets.ALL.stream().flatMap(widget -> widget.switches.stream()).filter(s -> !s.on()).toList();
+		adding &= !removed.isEmpty();
+		if (adding) {
+			int rows = Mth.positiveCeilDiv(removed.size(), ADD_COLUMNS);
+			int top = (height - (rows + 1) * 24) / 2;
+			for (int i = 0; i < removed.size(); i++) {
+				Setting.Bool part = removed.get(i);
+				button(Component.literal("+ " + part.name), i % ADD_COLUMNS, ADD_COLUMNS, top + i / ADD_COLUMNS * 24, () -> add(part));
+			}
+			button(CommonComponents.GUI_BACK, 0, 1, top + rows * 24, () -> showAdding(false));
+			return;
+		}
+		int y = height / 2 - 24;
+		button(Component.literal("Add..."), 0, 3, y, () -> showAdding(true)).active = !removed.isEmpty();
+		button(Component.literal("Reset Layout"), 1, 3, y, () -> HudWidgets.ALL.forEach(HudWidget::reset));
+		button(CommonComponents.GUI_DONE, 2, 3, y, this::onClose);
+	}
+
+	/** Places a button in a centered row that has room for this many. */
+	private Button button(Component text, int column, int columns, int y, Runnable action) {
+		int size = columns == 3 ? 104 : 150;
+		return addRenderableWidget(Button.builder(text, button -> action.run())
+				.bounds(width / 2 - columns * (size + 2) / 2 + 1 + column * (size + 2), y, size, 20).build());
+	}
+
+	private void showAdding(boolean show) {
+		adding = show;
+		rebuildWidgets();
+	}
+
+	private void add(Setting.Bool part) {
+		part.set(true);
+		Settings.save();
+		selected = HudWidgets.ALL.stream().filter(widget -> widget.switches.contains(part)).findFirst().orElse(null);
+		rebuildWidgets();
+	}
+
+	private void remove(HudWidget widget) {
+		widget.remove();
+		selected = null;
+		hovered = null;
+		rebuildWidgets();
 	}
 
 	@Override
@@ -56,15 +102,15 @@ public class HudEditorScreen extends Screen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-		HudWidget hovered = dragging ? selected : at(mouseX, mouseY);
+		hovered = dragging ? selected : at(mouseX, mouseY);
 		for (HudWidget widget : HudWidgets.ALL) {
+			if (!widget.enabled()) {
+				continue;
+			}
 			widget.render(g, true);
 			int x = widget.x(width);
 			int y = widget.y(height);
-			if (!widget.enabled()) {
-				g.fill(x, y, x + widget.width(), y + widget.height(), 0xB0000000);
-			}
-			int color = widget == hovered || widget == selected ? 0xFFFFFFFF : widget.enabled() ? 0x80FFFFFF : 0x80FF5555;
+			int color = widget == hovered || widget == selected ? 0xFFFFFFFF : 0x80FFFFFF;
 			g.outline(x - 1, y - 1, widget.width() + 2, widget.height() + 2, color);
 		}
 		if (guideX >= 0) {
@@ -74,14 +120,47 @@ public class HudEditorScreen extends Screen {
 			g.fill(0, guideY, width, guideY + 1, 0xFFFFFF55);
 		}
 		super.extractRenderState(g, mouseX, mouseY, delta);
+		boolean onCross = !dragging && onCross(hovered, mouseX, mouseY);
+		if (hovered != null && !dragging) {
+			cross(g, crossX(hovered), crossY(hovered), onCross);
+		}
 		HudWidget named = hovered != null ? hovered : selected;
-		String name = named == null ? "Drag to move" : named.name + " (" + named.scale + "%" + (named.enabled() ? ")" : ", hidden)");
+		String name = named == null ? "Drag to move" : onCross ? "Remove " + named.name : named.name + " (" + named.scale + "%)";
 		g.centeredText(font, name, width / 2, 10, -1);
-		g.centeredText(font, "Scroll: size, Right click: show or hide, Shift: no snapping", width / 2, 22, 0xFFA0A0A0);
+		g.centeredText(font, "Scroll: size, Right click: remove, Shift: no snapping", width / 2, 22, 0xFFA0A0A0);
+	}
+
+	private static void cross(GuiGraphicsExtractor g, int x, int y, boolean lit) {
+		g.fill(x, y, x + CROSS, y + CROSS, 0xFF000000);
+		g.fill(x + 1, y + 1, x + CROSS - 1, y + CROSS - 1, lit ? 0xFFFF5555 : 0xFFAA0000);
+		for (int i = 2; i < CROSS - 2; i++) {
+			g.fill(x + i, y + i, x + i + 1, y + i + 1, -1);
+			g.fill(x + CROSS - 1 - i, y + i, x + CROSS - i, y + i + 1, -1);
+		}
+	}
+
+	/** The x sits on the top right corner, but never outside the screen. */
+	private int crossX(HudWidget widget) {
+		return Math.min(widget.x(width) + widget.width() - CROSS / 2, width - CROSS);
+	}
+
+	private int crossY(HudWidget widget) {
+		return Math.max(widget.y(height) - CROSS / 2, 0);
+	}
+
+	private boolean onCross(HudWidget widget, double x, double y) {
+		return widget != null && x >= crossX(widget) && x < crossX(widget) + CROSS && y >= crossY(widget) && y < crossY(widget) + CROSS;
 	}
 
 	private HudWidget at(double x, double y) {
+		// The x reaches past its widget, so it keeps the hover.
+		if (hovered != null && hovered.enabled() && onCross(hovered, x, y)) {
+			return hovered;
+		}
 		for (HudWidget widget : HudWidgets.ALL.reversed()) {
+			if (!widget.enabled()) {
+				continue;
+			}
 			int left = widget.x(width);
 			int top = widget.y(height);
 			if (x >= left - 1 && x <= left + widget.width() && y >= top - 1 && y <= top + widget.height()) {
@@ -93,6 +172,12 @@ public class HudEditorScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		boolean left = event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT;
+		// The x is drawn over the buttons, so it also gets the click first.
+		if (left && onCross(hovered, event.x(), event.y())) {
+			remove(hovered);
+			return true;
+		}
 		if (super.mouseClicked(event, doubleClick)) {
 			return true;
 		}
@@ -101,8 +186,8 @@ public class HudEditorScreen extends Screen {
 			return false;
 		}
 		if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-			selected.toggle();
-		} else if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+			remove(selected);
+		} else if (left) {
 			dragging = true;
 			grabX = event.x() - selected.x(width);
 			grabY = event.y() - selected.y(height);

@@ -32,7 +32,7 @@ public final class Settings {
 	public static final Setting.Bool ARMOR = bool("armor", "Armor HUD", "Shows your armor in slots that use your texture pack's hotbar.", true);
 	public static final Setting.Bool ARMOR_VERTICAL = bool("armor_vertical", "Vertical", "Stacks the slots on top of each other.", false);
 	public static final Setting.Bool ARMOR_EMPTY = bool("armor_empty", "Show Empty Slots", "Keeps a slot for armor pieces you are not wearing.", true);
-	public static final Setting.Bool ARMOR_NUMBERS = bool("armor_numbers", "Durability Numbers", "Shows how much durability is left as a number.", false);
+	public static final Setting.Bool ARMOR_NUMBERS = bool("armor_numbers", "Durability Numbers", "Shows how much durability is left above each slot, in the color of the durability bar.", false);
 	public static final Setting.Range ARMOR_WARN = range("armor_warn", "Low Durability Warning", "Shows a warning icon when a piece is at or below this durability. Also used for tools.", 15, 0, 100, v -> v == 0 ? "OFF" : v + "%");
 
 	static { at(Category.HUD, "Item Slots"); }

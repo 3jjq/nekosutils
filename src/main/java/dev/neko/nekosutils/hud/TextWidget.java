@@ -4,6 +4,7 @@ import dev.neko.nekosutils.config.Setting;
 import dev.neko.nekosutils.config.Settings;
 import java.util.List;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -13,36 +14,24 @@ public final class TextWidget extends HudWidget {
 	/** The color behind lines on the debug screen. */
 	private static final int BACKGROUND = 0x90505050;
 
-	private final List<Setting.Bool> switches;
 	private final Function<LocalPlayer, List<Component>> source;
 	private final List<Component> sample;
 	private List<Component> lines = List.of();
 
-	/** The widget shows while any of the switches is on. */
+	/** With more than one switch, each sample line belongs to the switch at the same place. */
 	public TextWidget(String id, String name, float anchorX, float anchorY, int x, int y, List<Setting.Bool> switches,
 			Function<LocalPlayer, List<Component>> source, String... sample) {
-		super(id, name, anchorX, anchorY, x, y);
-		this.switches = switches;
+		super(id, name, anchorX, anchorY, x, y, switches);
 		this.source = source;
 		this.sample = java.util.Arrays.stream(sample).<Component>map(Component::literal).toList();
 	}
 
 	@Override
-	public boolean enabled() {
-		return switches.stream().anyMatch(Setting.Bool::on);
-	}
-
-	@Override
-	public void toggle() {
-		boolean on = !enabled();
-		switches.forEach(s -> s.set(on));
-		Settings.save();
-	}
-
-	@Override
 	protected void update(boolean preview) {
 		lines = MC.player == null ? List.of() : source.apply(MC.player);
-		if (preview && lines.isEmpty()) {
+		if (preview && switches.size() > 1) {
+			lines = IntStream.range(0, sample.size()).filter(i -> switches.get(i).on()).mapToObj(sample::get).toList();
+		} else if (preview && lines.isEmpty()) {
 			lines = sample;
 		}
 	}

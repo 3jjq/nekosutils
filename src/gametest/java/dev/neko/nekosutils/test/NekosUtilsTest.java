@@ -223,6 +223,29 @@ public class NekosUtilsTest implements FabricClientGameTest {
 			check(armor.x(minecraft.getWindow().getGuiScaledWidth()) == 0, "dragging snaps to the edge");
 			check(armor.scale == 110, "scrolling changes the size");
 		});
+		shot(context, "editor-hover");
+		int[] cross = context.computeOnClient(minecraft -> new int[] {armor.x(minecraft.getWindow().getGuiScaledWidth()) + armor.width(),
+				armor.y(minecraft.getWindow().getGuiScaledHeight()) - 2});
+		// The x reaches past the widget, so go there from the inside like a real mouse.
+		context.getInput().setCursorPos((cross[0] - 5) * at[2], (cross[1] + 8) * at[2]);
+		context.waitTicks(2);
+		context.getInput().setCursorPos((cross[0] + 1) * at[2], cross[1] * at[2]);
+		shot(context, "editor-cross");
+		context.getInput().pressMouse(0);
+		context.waitTicks(2);
+		context.runOnClient(minecraft -> {
+			check(!Settings.ARMOR.on(), "the x removes a part");
+			Settings.CLOCK.set(false);
+		});
+		shot(context, "editor-removed");
+		context.clickScreenButton("Add...");
+		shot(context, "editor-add");
+		context.clickScreenButton("+ Armor HUD");
+		context.clickScreenButton("+ Clock");
+		context.runOnClient(minecraft -> {
+			check(Settings.ARMOR.on() && Settings.CLOCK.on(), "the add list brings parts back");
+			check(armor.x(minecraft.getWindow().getGuiScaledWidth()) == 0 && armor.scale == 110, "a removed part keeps its place and size");
+		});
 		context.setScreen(() -> null);
 		context.runOnClient(minecraft -> {
 			Settings.ARMOR_VERTICAL.set(true);

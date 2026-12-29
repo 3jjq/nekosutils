@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -38,15 +39,15 @@ public final class HudWidgets {
 
 	// Default spots sit around the vanilla hotbar without covering it, the offhand slot or the attack indicator.
 	public static final List<HudWidget> ALL = List.of(
-			new ItemWidget("armor", "Armor HUD", 0.5F, 1, -163, 0, Settings.ARMOR, HudWidgets::armor, () -> List.of(
-					sample(Items.NETHERITE_HELMET, null), sample(Items.NETHERITE_CHESTPLATE, null),
-					sample(Items.NETHERITE_LEGGINGS, null), sample(Items.NETHERITE_BOOTS, null))),
+			new ItemWidget("armor", "Armor HUD", 0.5F, 1, -163, 0, Settings.ARMOR, HudWidgets::armor, () ->
+					Stream.of(Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS)
+							.map(item -> durability(new ItemStack(item), Settings.ARMOR_NUMBERS.on())).toList()),
 			new ItemWidget("tool", "Tool Durability", 0.5F, 1, 150, 0, Settings.TOOL, HudWidgets::tool,
-					() -> List.of(sample(Items.NETHERITE_SWORD, "2031"))),
+					() -> List.of(durability(new ItemStack(Items.NETHERITE_SWORD), true))),
 			new ItemWidget("totems", "Totem Count", 0.5F, 1, 128, 0, Settings.TOTEMS, HudWidgets::totems,
 					() -> List.of(sample(Items.TOTEM_OF_UNDYING, "3"))),
 			new ItemWidget("potions", "Potion Count", 1, 1, 0, 0, Settings.POTIONS, HudWidgets::potions,
-					() -> List.of(new Cell(PotionContents.createItemStack(Items.SPLASH_POTION, Potions.STRONG_HEALING), "5", false))),
+					() -> List.of(new Cell(PotionContents.createItemStack(Items.SPLASH_POTION, Potions.STRONG_HEALING), "5"))),
 			new ItemWidget("items", "Item Counter", 1, 1, 0, -24, Settings.ITEMS, HudWidgets::items,
 					() -> List.of(sample(Items.END_CRYSTAL, "64"), sample(Items.ENDER_PEARL, "16"))),
 			new ItemWidget("cooldowns", "Cooldown Timers", 0.5F, 0.5F, 0, 30, Settings.COOLDOWNS, Cooldowns::cells,
@@ -54,7 +55,7 @@ public final class HudWidgets {
 			new TextWidget("health", "Low Health Warning", 0.5F, 0.5F, 0, -40, List.of(Settings.HEALTH), HudWidgets::health,
 					"❤ Low Health"),
 			new TextWidget("info", "FPS, Ping & Clock", 0, 0, 2, 2, List.of(Settings.FPS, Settings.PING, Settings.CLOCK), HudWidgets::info,
-					"FPS: 144"),
+					"FPS: 144", "Ping: 20 ms", "12:34"),
 			new TextWidget("coords", "Coordinates", 0, 0, 2, 34, List.of(Settings.COORDS), HudWidgets::coords,
 					"XYZ: 100 64 -200", "Facing: North"),
 			new TextWidget("movement", "Sprint & Sneak", 1, 0, -2, 56, List.of(Settings.MOVEMENT), HudWidgets::movement,
@@ -77,15 +78,16 @@ public final class HudWidgets {
 	}
 
 	private static Cell sample(Item item, String text) {
-		return new Cell(new ItemStack(item), text, false);
+		return new Cell(new ItemStack(item), text);
 	}
 
 	private static Cell durability(ItemStack stack, boolean number) {
 		if (!stack.isDamageableItem()) {
-			return new Cell(stack, null, false);
+			return new Cell(stack, null);
 		}
 		int left = stack.getMaxDamage() - stack.getDamageValue();
-		return new Cell(stack, number ? String.valueOf(left) : null, isLow(stack));
+		// The same color as the durability bar.
+		return new Cell(stack, number ? String.valueOf(left) : null, 0xFF000000 | stack.getBarColor(), isLow(stack));
 	}
 
 	public static boolean isLow(ItemStack stack) {
@@ -143,7 +145,7 @@ public final class HudWidgets {
 			}
 		}
 		return kinds.stream()
-				.map(kind -> new Cell(kind, String.valueOf(count(player, stack -> ItemStack.isSameItemSameComponents(kind, stack))), false))
+				.map(kind -> new Cell(kind, String.valueOf(count(player, stack -> ItemStack.isSameItemSameComponents(kind, stack)))))
 				.toList();
 	}
 
